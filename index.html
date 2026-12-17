@@ -1,0 +1,2322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>PokéBinder</title>
+  <meta name="description" content="Personal Pokémon card and evolution browser.">
+  <meta name="theme-color" content="#dc2626">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PokéBinder">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root {
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --navy: #1e293b;
+      --gold: #eab308;
+      --gold-soft: #fef9c3;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.14);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, var(--red) 0%, #ea580c 100%);
+      color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
+      box-shadow: 0 4px 14px rgba(185, 28, 28, 0.28);
+    }
+
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+      font: inherit;
+    }
+
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      text-align: left;
+      line-height: 1.1;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 0.72rem;
+      opacity: 0.9;
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .install-btn {
+      background: var(--gold);
+      color: var(--navy);
+      border-color: rgba(255, 255, 255, 0.65);
+    }
+
+    .install-btn:hover {
+      background: #facc15;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    }
+
+    /* Offline Banner */
+    .offline-banner {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      border: 0;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(15, 23, 42, 0.1);
+      color: inherit;
+    }
+
+    .tab-btn.active .tab-count {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Controls Panel */
+    .controls {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 42px 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      font: inherit;
+      font-size: 1rem;
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--red);
+      background: #fff;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      background: var(--border);
+    }
+
+    .search-submit {
+      min-height: 46px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--red);
+      color: #fff;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .search-submit:hover {
+      background: var(--red-dark);
+    }
+
+    /* Horizontal Chip Rows */
+    .chip-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .chip-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: -4px;
+    }
+
+    .starter-chip {
+      flex-shrink: 0;
+      min-height: 36px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--navy);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .starter-chip:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: #fef2f2;
+    }
+
+    .starter-chip.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .type-chip {
+      flex-shrink: 0;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      font: inherit;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      color: var(--navy);
+      border-color: var(--border);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .type-chip:active {
+      transform: scale(0.96);
+    }
+
+    .type-chip.active {
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    .type-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    .type-chip.active .type-dot {
+      border-color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .status-text {
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sort-select {
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 600px) {
+      .card-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .card-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .card-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .card-tile {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 8px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .card-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-art-btn {
+      border: 0;
+      padding: 0;
+      background: #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      aspect-ratio: 245 / 342;
+      position: relative;
+      display: block;
+      width: 100%;
+    }
+
+    .card-art-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-art-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      background: linear-gradient(135deg, #cbd5e1, #e2e8f0);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 2px 2px 0;
+    }
+
+    .card-title-block {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .card-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: all 0.12s ease;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.92);
+    }
+
+    .mini-btn.fav-active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #a16207;
+    }
+
+    .mini-btn.own-active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: #15803d;
+    }
+
+    /* Skeleton Loader */
+    .skeleton {
+      aspect-ratio: 245 / 342;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* States */
+    .state-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      grid-column: 1 / -1;
+    }
+
+    .state-box h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+
+    .state-box p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .primary-btn {
+      min-height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--red);
+      color: #fff;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn:hover {
+      background: var(--red-dark);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--navy);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .load-more-wrap {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    /* Modal Base */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+      overflow-y: auto;
+    }
+
+    .modal-sheet {
+      background: var(--surface);
+      border-radius: 22px;
+      width: 100%;
+      max-width: 880px;
+      max-height: 92vh;
+      max-height: 92dvh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .modal-close {
+      position: sticky;
+      top: 10px;
+      float: right;
+      margin: 10px 10px 0 0;
+      z-index: 10;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 16px 20px 24px;
+      clear: both;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 720px) {
+      .detail-grid {
+        grid-template-columns: 300px 1fr;
+      }
+    }
+
+    /* 3D Foil Tilt Card */
+    .foil-stage {
+      perspective: 900px;
+      max-width: 320px;
+      margin: 0 auto;
+      width: 100%;
+      touch-action: pan-y;
+    }
+
+    .foil-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      background: #e2e8f0;
+      aspect-ratio: 245 / 342;
+      --mx: 50%;
+      --my: 50%;
+      --glow: 0;
+    }
+
+    .foil-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .foil-shine {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: var(--glow);
+      transition: opacity 0.2s ease;
+      background:
+        radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 65%),
+        linear-gradient(125deg, rgba(255, 0, 128, 0.12), rgba(255, 230, 0, 0.12), rgba(0, 220, 255, 0.14), rgba(180, 0, 255, 0.12));
+      mix-blend-mode: screen;
+    }
+
+    .tilt-hint {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .detail-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .toggle-big {
+      min-height: 46px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--navy);
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .toggle-big.fav-active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: #854d0e;
+    }
+
+    .toggle-big.own-active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: #166534;
+    }
+
+    .detail-title {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+      line-height: 1.15;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .badge.hp {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fecaca;
+    }
+
+    .section-block {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-block h4 {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .move-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .move-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .move-cost {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .energy-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .move-text {
+      margin: 4px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .flavor-text {
+      font-style: italic;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-left: 4px solid var(--gold);
+      padding: 8px 12px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .stats-strip span {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    /* Evolution Explorer */
+    .evo-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 2px solid var(--border);
+    }
+
+    .evo-section h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .evo-chain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .evo-chain.vertical {
+      flex-direction: column;
+    }
+
+    .evo-stage {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .evo-arrow {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--red);
+      user-select: none;
+    }
+
+    .evo-card {
+      width: 96px;
+      padding: 8px 6px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .evo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--red);
+      background: #fef2f2;
+    }
+
+    .evo-card.current {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .evo-card img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+    }
+
+    .evo-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .evo-how {
+      font-size: 0.66rem;
+      color: var(--muted);
+      line-height: 1.15;
+    }
+
+    .evo-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Settings Sheet */
+    .settings-sheet {
+      max-width: 500px;
+    }
+
+    .settings-group {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-group:last-child {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .settings-group label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    .settings-group p {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .settings-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font: inherit;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 200;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand" id="homeBtn" aria-label="Reset PokéBinder view">
+        <img src="./icon-192.png" alt="PokéBinder icon">
+        <div class="brand-text">
+          <strong>PokéBinder</strong>
+          <span>Card &amp; Evolution Browser</span>
+        </div>
+      </button>
+      <div class="header-actions">
+        <button type="button" class="icon-btn install-btn hidden" id="installBtn">Install</button>
+        <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings and backup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="offline-banner hidden" id="offlineBanner" role="status">
+      You are offline. Your Favorites and Owned cards are still available to browse.
+    </div>
+
+    <nav class="tabs" aria-label="Binder sections">
+      <button type="button" class="tab-btn active" data-tab="explore">Explore</button>
+      <button type="button" class="tab-btn" data-tab="favorites">
+        Favorites <span class="tab-count" id="favCount">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="owned">
+        I Own <span class="tab-count" id="ownCount">0</span>
+      </button>
+    </nav>
+
+    <section class="controls" aria-label="Search and filter cards">
+      <form class="search-row" id="searchForm">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search Pikachu, Charizard, or #25"
+            autocomplete="off"
+            enterkeyhint="search"
+          >
+          <button type="button" class="clear-btn hidden" id="clearSearchBtn" aria-label="Clear search">&times;</button>
+        </div>
+        <button type="submit" class="search-submit">Search</button>
+      </form>
+
+      <div id="exploreExtras">
+        <div class="chip-label">Quick Picks</div>
+        <div class="chip-row" id="starterChips" style="margin-top: 6px; margin-bottom: 10px;"></div>
+      </div>
+
+      <div class="chip-label">Energy Type</div>
+      <div class="chip-row" id="typeChips" style="margin-top: 2px;"></div>
+
+      <div class="meta-row">
+        <div class="status-text" id="statusText">Loading cards...</div>
+        <select id="sortSelect" class="sort-select" aria-label="Sort cards">
+          <option value="-set.releaseDate,number">Newest Sets</option>
+          <option value="set.releaseDate,number">Oldest Sets</option>
+          <option value="name">Name (A to Z)</option>
+          <option value="number">Card Number</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card-grid" id="cardGrid" aria-live="polite"></section>
+
+    <div class="load-more-wrap hidden" id="loadMoreWrap">
+      <button type="button" class="secondary-btn" id="loadMoreBtn">Load More Cards</button>
+    </div>
+  </main>
+
+  <!-- Card Detail Modal -->
+  <div class="modal-backdrop hidden" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-sheet">
+      <button type="button" class="modal-close" id="closeCardModal" aria-label="Close card details">&times;</button>
+      <div class="modal-body" id="cardModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-sheet settings-sheet">
+      <button type="button" class="modal-close" id="closeSettingsModal" aria-label="Close settings">&times;</button>
+      <div class="modal-body">
+        <h2 id="settingsTitle" style="margin-top: 0;">Settings &amp; Backup</h2>
+
+        <div class="settings-group">
+          <label for="apiKeyInput">Pokémon TCG API Key (Optional)</label>
+          <p>The app works without a key. If searches ever feel slow, a free key from dev.pokemontcg.io raises your daily limit. It stays saved only on this device.</p>
+          <input type="text" id="apiKeyInput" class="settings-input" placeholder="Paste API key (optional)" autocomplete="off">
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="saveKeyBtn">Save Key</button>
+            <button type="button" class="secondary-btn" id="clearKeyBtn">Remove Key</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <label>Collection Backup</label>
+          <p>Download your Favorites and Owned cards as a JSON file to keep a copy or move them to another phone or tablet.</p>
+          <div class="btn-row">
+            <button type="button" class="secondary-btn" id="exportBtn">Export Collection</button>
+            <button type="button" class="secondary-btn" id="importBtn">Import Collection</button>
+            <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <label>Saved Cache</label>
+          <p>Clear cached search results and evolution trees if you want fresh data from the servers.</p>
+          <button type="button" class="secondary-btn" id="clearCacheBtn">Clear Cached Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        favorites: 'pokebinder_favorites_v1',
+        owned: 'pokebinder_owned_v1',
+        apiKey: 'pokebinder_api_key_v1',
+        evoCache: 'pokebinder_evo_cache_v1'
+      };
+
+      const PAGE_SIZE = 24;
+      const TCG_API = 'https://api.pokemontcg.io/v2/cards';
+      const POKE_API = 'https://pokeapi.co/api/v2';
+
+      const STARTERS = [
+        'Pikachu', 'Charizard', 'Eevee', 'Squirtle', 'Bulbasaur',
+        'Mewtwo', 'Lucario', 'Gengar', 'Rayquaza', 'Snorlax',
+        'Gardevoir', 'Greninja'
+      ];
+
+      const ENERGY_TYPES = [
+        { key: 'All', label: 'All Types', color: '#334155' },
+        { key: 'Fire', label: 'Fire', color: '#ea580c' },
+        { key: 'Water', label: 'Water', color: '#0284c7' },
+        { key: 'Grass', label: 'Grass', color: '#16a34a' },
+        { key: 'Lightning', label: 'Lightning', color: '#ca8a04' },
+        { key: 'Psychic', label: 'Psychic', color: '#9333ea' },
+        { key: 'Fighting', label: 'Fighting', color: '#b45309' },
+        { key: 'Darkness', label: 'Darkness', color: '#1e293b' },
+        { key: 'Metal', label: 'Metal', color: '#475569' },
+        { key: 'Dragon', label: 'Dragon', color: '#4f46e5' },
+        { key: 'Fairy', label: 'Fairy', color: '#db2777' },
+        { key: 'Colorless', label: 'Colorless', color: '#64748b' }
+      ];
+
+      const TYPE_COLORS = Object.fromEntries(ENERGY_TYPES.map((t) => [t.key, t.color]));
+
+      const state = {
+        tab: 'explore',
+        query: '',
+        dexId: null,
+        selectedType: 'All',
+        sort: '-set.releaseDate,number',
+        page: 1,
+        totalCount: 0,
+        cards: [],
+        loading: false,
+        error: null,
+        favorites: loadJSON(STORAGE_KEYS.favorites, {}),
+        owned: loadJSON(STORAGE_KEYS.owned, {}),
+        apiKey: localStorage.getItem(STORAGE_KEYS.apiKey) || '',
+        evoCache: loadJSON(STORAGE_KEYS.evoCache, {}),
+        searchCache: new Map(),
+        activeCardId: null,
+        deferredInstallPrompt: null,
+        requestSeq: 0
+      };
+
+      const el = {
+        homeBtn: document.getElementById('homeBtn'),
+        installBtn: document.getElementById('installBtn'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        offlineBanner: document.getElementById('offlineBanner'),
+        tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
+        favCount: document.getElementById('favCount'),
+        ownCount: document.getElementById('ownCount'),
+        searchForm: document.getElementById('searchForm'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        exploreExtras: document.getElementById('exploreExtras'),
+        starterChips: document.getElementById('starterChips'),
+        typeChips: document.getElementById('typeChips'),
+        statusText: document.getElementById('statusText'),
+        sortSelect: document.getElementById('sortSelect'),
+        cardGrid: document.getElementById('cardGrid'),
+        loadMoreWrap: document.getElementById('loadMoreWrap'),
+        loadMoreBtn: document.getElementById('loadMoreBtn'),
+        cardModal: document.getElementById('cardModal'),
+        cardModalBody: document.getElementById('cardModalBody'),
+        closeCardModal: document.getElementById('closeCardModal'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsModal: document.getElementById('closeSettingsModal'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        saveKeyBtn: document.getElementById('saveKeyBtn'),
+        clearKeyBtn: document.getElementById('clearKeyBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        importBtn: document.getElementById('importBtn'),
+        importFile: document.getElementById('importFile'),
+        clearCacheBtn: document.getElementById('clearCacheBtn'),
+        toast: document.getElementById('toast')
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (_) {
+          showToast('Storage is full. Try clearing cached data in Settings.');
+          return false;
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function prettySlug(slug) {
+        const special = {
+          'mr-mime': 'Mr. Mime',
+          'mr-rime': 'Mr. Rime',
+          'mime-jr': 'Mime Jr.',
+          'ho-oh': 'Ho-Oh',
+          'porygon-z': 'Porygon-Z',
+          'type-null': 'Type: Null',
+          'jangmo-o': 'Jangmo-o',
+          'hakamo-o': 'Hakamo-o',
+          'kommo-o': 'Kommo-o',
+          'nidoran-f': 'Nidoran♀',
+          'nidoran-m': 'Nidoran♂',
+          'farfetchd': "Farfetch'd",
+          'sirfetchd': "Sirfetch'd",
+          'flabebe': 'Flabébé',
+          'tapu-koko': 'Tapu Koko',
+          'tapu-lele': 'Tapu Lele',
+          'tapu-bulu': 'Tapu Bulu',
+          'tapu-fini': 'Tapu Fini'
+        };
+        if (special[slug]) return special[slug];
+        return String(slug || '')
+          .split('-')
+          .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+          .join(' ');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2300);
+      }
+
+      function compactCard(card) {
+        return {
+          id: card.id,
+          name: card.name || 'Unknown Card',
+          supertype: card.supertype || '',
+          subtypes: Array.isArray(card.subtypes) ? card.subtypes : [],
+          hp: card.hp || '',
+          types: Array.isArray(card.types) ? card.types : [],
+          evolvesFrom: card.evolvesFrom || '',
+          evolvesTo: Array.isArray(card.evolvesTo) ? card.evolvesTo : [],
+          abilities: Array.isArray(card.abilities) ? card.abilities : [],
+          attacks: Array.isArray(card.attacks) ? card.attacks : [],
+          weaknesses: Array.isArray(card.weaknesses) ? card.weaknesses : [],
+          resistances: Array.isArray(card.resistances) ? card.resistances : [],
+          retreatCost: Array.isArray(card.retreatCost) ? card.retreatCost : [],
+          set: card.set ? {
+            id: card.set.id || '',
+            name: card.set.name || '',
+            series: card.set.series || '',
+            releaseDate: card.set.releaseDate || ''
+          } : { name: '' },
+          number: card.number || '',
+          artist: card.artist || '',
+          rarity: card.rarity || '',
+          flavorText: card.flavorText || '',
+          nationalPokedexNumbers: Array.isArray(card.nationalPokedexNumbers) ? card.nationalPokedexNumbers : [],
+          images: card.images ? {
+            small: card.images.small || '',
+            large: card.images.large || ''
+          } : { small: '', large: '' }
+        };
+      }
+
+      function updateCounts() {
+        el.favCount.textContent = String(Object.keys(state.favorites).length);
+        el.ownCount.textContent = String(Object.keys(state.owned).length);
+      }
+
+      function toggleFavorite(card) {
+        const key = card.id;
+        if (state.favorites[key]) {
+          delete state.favorites[key];
+          showToast(`Removed ${card.name} from Favorites`);
+        } else {
+          state.favorites[key] = compactCard(card);
+          showToast(`Added ${card.name} to Favorites`);
+        }
+        saveJSON(STORAGE_KEYS.favorites, state.favorites);
+        updateCounts();
+        refreshVisibleTileState(key);
+        if (state.tab === 'favorites') renderView();
+      }
+
+      function toggleOwned(card) {
+        const key = card.id;
+        if (state.owned[key]) {
+          delete state.owned[key];
+          showToast(`Removed ${card.name} from Owned`);
+        } else {
+          state.owned[key] = compactCard(card);
+          showToast(`Marked ${card.name} as Owned`);
+        }
+        saveJSON(STORAGE_KEYS.owned, state.owned);
+        updateCounts();
+        refreshVisibleTileState(key);
+        if (state.tab === 'owned') renderView();
+      }
+
+      function refreshVisibleTileState(cardId) {
+        const tiles = el.cardGrid.querySelectorAll(`[data-card-id="${CSS.escape(cardId)}"]`);
+        const isFav = Boolean(state.favorites[cardId]);
+        const isOwn = Boolean(state.owned[cardId]);
+        tiles.forEach((tile) => {
+          const favBtn = tile.querySelector('.js-fav');
+          const ownBtn = tile.querySelector('.js-own');
+          if (favBtn) {
+            favBtn.classList.toggle('fav-active', isFav);
+            favBtn.setAttribute('aria-pressed', String(isFav));
+            favBtn.textContent = isFav ? '★' : '☆';
+          }
+          if (ownBtn) {
+            ownBtn.classList.toggle('own-active', isOwn);
+            ownBtn.setAttribute('aria-pressed', String(isOwn));
+          }
+        });
+      }
+
+      function renderFilterChips() {
+        el.starterChips.innerHTML = STARTERS.map((name) => {
+          const active = state.query.toLowerCase() === name.toLowerCase() && !state.dexId;
+          return `<button type="button" class="starter-chip${active ? ' active' : ''}" data-starter="${escapeHtml(name)}">${escapeHtml(name)}</button>`;
+        }).join('');
+
+        el.typeChips.innerHTML = ENERGY_TYPES.map((t) => {
+          const active = state.selectedType === t.key;
+          const style = active ? `background:${t.color};` : '';
+          return `<button type="button" class="type-chip${active ? ' active' : ''}" data-type="${escapeHtml(t.key)}" style="${style}">
+            <span class="type-dot" style="background:${t.color};"></span>
+            ${escapeHtml(t.label)}
+          </button>`;
+        }).join('');
+      }
+
+      function sanitizeLuceneTerm(str) {
+        return String(str || '')
+          .replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function buildApiQuery() {
+        const parts = [];
+        const raw = state.query.trim();
+
+        if (state.dexId) {
+          parts.push(`nationalPokedexNumbers:${Number(state.dexId)}`);
+        } else if (/^#?\d{1,4}$/.test(raw)) {
+          parts.push(`nationalPokedexNumbers:${Number(raw.replace('#', ''))}`);
+        } else if (raw) {
+          const cleaned = sanitizeLuceneTerm(raw);
+          if (cleaned) {
+            if (cleaned.includes(' ')) {
+              parts.push(`name:"${cleaned}"`);
+            } else {
+              parts.push(`name:${cleaned}*`);
+            }
+          }
+        } else {
+          parts.push('-supertype:Trainer -supertype:Energy');
+        }
+
+        if (state.selectedType !== 'All') {
+          parts.push(`types:${state.selectedType}`);
+        }
+
+        return parts.join(' ');
+      }
+
+      async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(url, { ...options, signal: controller.signal });
+          return response;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function fetchCardsPage(page = 1, append = false) {
+        const seq = ++state.requestSeq;
+        const q = buildApiQuery();
+        const orderBy = state.sort;
+        const cacheKey = `${q}|${orderBy}|${page}`;
+
+        if (!append) {
+          state.loading = true;
+          state.error = null;
+          state.page = 1;
+          renderView();
+        } else {
+          el.loadMoreBtn.disabled = true;
+          el.loadMoreBtn.textContent = 'Loading...';
+        }
+
+        try {
+          let payload = state.searchCache.get(cacheKey);
+          if (!payload) {
+            const url = `${TCG_API}?q=${encodeURIComponent(q)}&page=${page}&pageSize=${PAGE_SIZE}&orderBy=${encodeURIComponent(orderBy)}`;
+            const headers = {};
+            if (state.apiKey) headers['X-Api-Key'] = state.apiKey;
+
+            let res = await fetchWithTimeout(url, { headers });
+            if (!res.ok && [502, 503, 504].includes(res.status)) {
+              await new Promise((r) => setTimeout(r, 900));
+              res = await fetchWithTimeout(url, { headers });
+            }
+            if (!res.ok) {
+              throw new Error(`Card server replied with status ${res.status}`);
+            }
+            payload = await res.json();
+            state.searchCache.set(cacheKey, payload);
+            if (state.searchCache.size > 40) {
+              const firstKey = state.searchCache.keys().next().value;
+              state.searchCache.delete(firstKey);
+            }
+          }
+
+          if (seq !== state.requestSeq) return;
+
+          const items = Array.isArray(payload.data) ? payload.data.map(compactCard) : [];
+          state.totalCount = Number(payload.totalCount || items.length);
+          state.page = page;
+          state.cards = append ? state.cards.concat(items) : items;
+          state.loading = false;
+          state.error = null;
+          renderView();
+        } catch (err) {
+          if (seq !== state.requestSeq) return;
+          state.loading = false;
+          if (append) {
+            showToast('Could not load more cards right now.');
+          } else {
+            state.error = navigator.onLine
+              ? 'The card server is taking a while to reply. Please try again in a moment.'
+              : 'You appear to be offline. Switch to Favorites or I Own to view saved cards.';
+          }
+          renderView();
+        } finally {
+          el.loadMoreBtn.disabled = false;
+          el.loadMoreBtn.textContent = 'Load More Cards';
+        }
+      }
+
+      function getFilteredCollection(mapObj) {
+        const q = state.query.trim().toLowerCase();
+        let list = Object.values(mapObj);
+
+        if (state.selectedType !== 'All') {
+          list = list.filter((c) => Array.isArray(c.types) && c.types.includes(state.selectedType));
+        }
+
+        if (state.dexId) {
+          const target = Number(state.dexId);
+          list = list.filter((c) => Array.isArray(c.nationalPokedexNumbers) && c.nationalPokedexNumbers.includes(target));
+        } else if (q) {
+          const dexNum = /^#?\d{1,4}$/.test(q) ? Number(q.replace('#', '')) : null;
+          list = list.filter((c) => {
+            if (dexNum && Array.isArray(c.nationalPokedexNumbers) && c.nationalPokedexNumbers.includes(dexNum)) {
+              return true;
+            }
+            return (
+              c.name.toLowerCase().includes(q) ||
+              (c.set && c.set.name && c.set.name.toLowerCase().includes(q)) ||
+              (c.number && c.number.toLowerCase().includes(q))
+            );
+          });
+        }
+
+        list.sort((a, b) => {
+          if (state.sort === 'name') return a.name.localeCompare(b.name);
+          if (state.sort === 'number') return a.number.localeCompare(b.number, undefined, { numeric: true });
+          const da = (a.set && a.set.releaseDate) || '';
+          const db = (b.set && b.set.releaseDate) || '';
+          if (state.sort.startsWith('-')) return db.localeCompare(da) || a.name.localeCompare(b.name);
+          return da.localeCompare(db) || a.name.localeCompare(b.name);
+        });
+
+        return list;
+      }
+
+      function renderCardTile(card) {
+        const isFav = Boolean(state.favorites[card.id]);
+        const isOwn = Boolean(state.owned[card.id]);
+        const imgUrl = (card.images && (card.images.small || card.images.large)) || '';
+        const subtitle = [card.set && card.set.name ? card.set.name : '', card.number ? `#${card.number}` : '']
+          .filter(Boolean)
+          .join(' · ');
+
+        return `
+          <article class="card-tile" data-card-id="${escapeHtml(card.id)}">
+            <button type="button" class="card-art-btn js-open" aria-label="View ${escapeHtml(card.name)}">
+              ${
+                imgUrl
+                  ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(card.name)} card" loading="lazy" decoding="async">`
+                  : `<div class="card-art-fallback">${escapeHtml(card.name)}</div>`
+              }
+            </button>
+            <div class="card-footer">
+              <div class="card-title-block js-open">
+                <div class="card-name">${escapeHtml(card.name)}</div>
+                <div class="card-sub">${escapeHtml(subtitle || card.supertype || 'Pokémon')}</div>
+              </div>
+              <div class="mini-actions">
+                <button type="button" class="mini-btn js-fav${isFav ? ' fav-active' : ''}" aria-label="Toggle favorite for ${escapeHtml(card.name)}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
+                <button type="button" class="mini-btn js-own${isOwn ? ' own-active' : ''}" aria-label="Toggle owned for ${escapeHtml(card.name)}" aria-pressed="${isOwn}">✓</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderView() {
+        renderFilterChips();
+        el.exploreExtras.classList.toggle('hidden', state.tab !== 'explore');
+        el.clearSearchBtn.classList.toggle('hidden', !el.searchInput.value);
+
+        if (state.tab === 'explore') {
+          if (state.loading) {
+            el.statusText.textContent = 'Finding cards...';
+            el.loadMoreWrap.classList.add('hidden');
+            el.cardGrid.innerHTML = Array.from({ length: 8 })
+              .map(() => `<div class="card-tile"><div class="skeleton"></div></div>`)
+              .join('');
+            return;
+          }
+
+          if (state.error) {
+            el.statusText.textContent = 'Unable to load cards';
+            el.loadMoreWrap.classList.add('hidden');
+            el.cardGrid.innerHTML = `
+              <div class="state-box">
+                <h3>Oops, no cards yet</h3>
+                <p>${escapeHtml(state.error)}</p>
+                <button type="button" class="primary-btn" id="retryBtn">Try Again</button>
+              </div>
+            `;
+            const retryBtn = document.getElementById('retryBtn');
+            if (retryBtn) retryBtn.addEventListener('click', () => fetchCardsPage(1, false));
+            return;
+          }
+
+          if (state.cards.length === 0) {
+            el.statusText.textContent = '0 cards found';
+            el.loadMoreWrap.classList.add('hidden');
+            el.cardGrid.innerHTML = `
+              <div class="state-box">
+                <h3>No matching cards found</h3>
+                <p>Try a different Pokémon name or switch the Energy Type back to All Types.</p>
+                <button type="button" class="secondary-btn" id="resetFiltersBtn">Reset Filters</button>
+              </div>
+            `;
+            const resetBtn = document.getElementById('resetFiltersBtn');
+            if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+            return;
+          }
+
+          const label = state.dexId
+            ? `Dex #${state.dexId}`
+            : (state.query.trim() ? `"${state.query.trim()}"` : 'Latest Pokémon cards');
+          el.statusText.textContent = `Showing ${state.cards.length} of ${state.totalCount.toLocaleString()} for ${label}`;
+          el.cardGrid.innerHTML = state.cards.map(renderCardTile).join('');
+
+          const hasMore = state.cards.length < state.totalCount;
+          el.loadMoreWrap.classList.toggle('hidden', !hasMore);
+        } else {
+          const mapObj = state.tab === 'favorites' ? state.favorites : state.owned;
+          const items = getFilteredCollection(mapObj);
+          const tabName = state.tab === 'favorites' ? 'Favorites' : 'Owned';
+          el.statusText.textContent = `${items.length} ${tabName.toLowerCase()} card${items.length === 1 ? '' : 's'}`;
+          el.loadMoreWrap.classList.add('hidden');
+
+          if (items.length === 0) {
+            const totalSaved = Object.keys(mapObj).length;
+            el.cardGrid.innerHTML = `
+              <div class="state-box">
+                <h3>${totalSaved === 0 ? `No ${tabName} cards yet` : 'No matching saved cards'}</h3>
+                <p>${
+                  totalSaved === 0
+                    ? (state.tab === 'favorites'
+                      ? 'Tap the star on any card in Explore to save it here.'
+                      : 'Tap the checkmark on any card in Explore to track the ones you have.')
+                    : 'Clear your search or switch Energy Type to see your saved cards.'
+                }</p>
+                <button type="button" class="primary-btn" id="goExploreBtn">${totalSaved === 0 ? 'Explore Cards' : 'Show All Saved'}</button>
+              </div>
+            `;
+            const btn = document.getElementById('goExploreBtn');
+            if (btn) {
+              btn.addEventListener('click', () => {
+                if (totalSaved === 0) switchTab('explore');
+                else {
+                  state.query = '';
+                  state.dexId = null;
+                  state.selectedType = 'All';
+                  el.searchInput.value = '';
+                  renderView();
+                }
+              });
+            }
+            return;
+          }
+
+          el.cardGrid.innerHTML = items.map(renderCardTile).join('');
+        }
+      }
+
+      function findCardById(cardId) {
+        return (
+          state.cards.find((c) => c.id === cardId) ||
+          state.favorites[cardId] ||
+          state.owned[cardId] ||
+          null
+        );
+      }
+
+      function openCardModal(card) {
+        if (!card) return;
+        state.activeCardId = card.id;
+        const isFav = Boolean(state.favorites[card.id]);
+        const isOwn = Boolean(state.owned[card.id]);
+        const largeImg = (card.images && (card.images.large || card.images.small)) || '';
+        const badges = [];
+
+        if (card.hp) badges.push(`<span class="badge hp">HP ${escapeHtml(card.hp)}</span>`);
+        if (card.types) {
+          card.types.forEach((t) => {
+            const c = TYPE_COLORS[t] || '#475569';
+            badges.push(`<span class="badge" style="background:${c};color:#fff;border-color:transparent;">${escapeHtml(t)}</span>`);
+          });
+        }
+        if (card.subtypes && card.subtypes.length) {
+          badges.push(`<span class="badge">${escapeHtml(card.subtypes.join(' · '))}</span>`);
+        }
+        if (card.rarity) badges.push(`<span class="badge">${escapeHtml(card.rarity)}</span>`);
+        if (card.set && card.set.name) {
+          badges.push(`<span class="badge">${escapeHtml(card.set.name)}${card.number ? ` #${escapeHtml(card.number)}` : ''}</span>`);
+        }
+
+        const abilitiesHtml = (card.abilities && card.abilities.length)
+          ? `
+            <div class="section-block">
+              <h4>Abilities</h4>
+              ${card.abilities.map((ab) => `
+                <div class="move-item">
+                  <div class="move-head"><span>${escapeHtml(ab.name)}</span><span style="font-size:0.75rem;color:#b91c1c;">${escapeHtml(ab.type || 'Ability')}</span></div>
+                  ${ab.text ? `<p class="move-text">${escapeHtml(ab.text)}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `
+          : '';
+
+        const attacksHtml = (card.attacks && card.attacks.length)
+          ? `
+            <div class="section-block">
+              <h4>Attacks</h4>
+              ${card.attacks.map((atk) => {
+                const pips = (atk.cost || []).map((c) => {
+                  const col = TYPE_COLORS[c] || '#94a3b8';
+                  return `<span class="energy-pip" title="${escapeHtml(c)}" style="background:${col};"></span>`;
+                }).join('');
+                return `
+                  <div class="move-item">
+                    <div class="move-head">
+                      <span><span class="move-cost">${pips}</span>${escapeHtml(atk.name)}</span>
+                      <span>${escapeHtml(atk.damage || '')}</span>
+                    </div>
+                    ${atk.text ? `<p class="move-text">${escapeHtml(atk.text)}</p>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `
+          : '';
+
+        const weakText = (card.weaknesses || []).map((w) => `${w.type} ${w.value}`).join(', ') || 'None';
+        const resText = (card.resistances || []).map((r) => `${r.type} ${r.value}`).join(', ') || 'None';
+        const retreatCount = (card.retreatCost || []).length;
+
+        el.cardModalBody.innerHTML = `
+          <div class="detail-grid">
+            <div>
+              <div class="foil-stage" id="foilStage">
+                <div class="foil-card" id="foilCard">
+                  ${
+                    largeImg
+                      ? `<img src="${escapeHtml(largeImg)}" alt="${escapeHtml(card.name)} high-resolution card">`
+                      : `<div class="card-art-fallback">${escapeHtml(card.name)}</div>`
+                  }
+                  <div class="foil-shine"></div>
+                </div>
+              </div>
+              <div class="tilt-hint">Tilt with your finger or mouse</div>
+              <div class="detail-actions">
+                <button type="button" class="toggle-big${isFav ? ' fav-active' : ''}" id="modalFavBtn" aria-pressed="${isFav}">
+                  ${isFav ? '★ Favorited' : '☆ Favorite'}
+                </button>
+                <button type="button" class="toggle-big${isOwn ? ' own-active' : ''}" id="modalOwnBtn" aria-pressed="${isOwn}">
+                  ${isOwn ? '✓ I Own This' : '✓ Mark Owned'}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h2 class="detail-title" id="modalTitle">${escapeHtml(card.name)}</h2>
+              <div class="badge-row">${badges.join('')}</div>
+              ${card.flavorText ? `<p class="flavor-text">${escapeHtml(card.flavorText)}</p>` : ''}
+              ${abilitiesHtml}
+              ${attacksHtml}
+              <div class="section-block">
+                <h4>Battle Details</h4>
+                <div class="stats-strip">
+                  <span>Weakness: ${escapeHtml(weakText)}</span>
+                  <span>Resistance: ${escapeHtml(resText)}</span>
+                  <span>Retreat: ${retreatCount}</span>
+                  ${card.artist ? `<span>Artist: ${escapeHtml(card.artist)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="evo-section">
+            <h3>Evolution Family</h3>
+            <div id="evoContainer">
+              <p class="status-text">Loading evolution family...</p>
+            </div>
+          </div>
+        `;
+
+        el.cardModal.classList.remove('hidden');
+        document.body.classList.add('modal-open');
+
+        wireFoilTilt();
+
+        const modalFavBtn = document.getElementById('modalFavBtn');
+        const modalOwnBtn = document.getElementById('modalOwnBtn');
+        modalFavBtn.addEventListener('click', () => {
+          toggleFavorite(card);
+          const nowFav = Boolean(state.favorites[card.id]);
+          modalFavBtn.classList.toggle('fav-active', nowFav);
+          modalFavBtn.setAttribute('aria-pressed', String(nowFav));
+          modalFavBtn.textContent = nowFav ? '★ Favorited' : '☆ Favorite';
+        });
+        modalOwnBtn.addEventListener('click', () => {
+          toggleOwned(card);
+          const nowOwn = Boolean(state.owned[card.id]);
+          modalOwnBtn.classList.toggle('own-active', nowOwn);
+          modalOwnBtn.setAttribute('aria-pressed', String(nowOwn));
+          modalOwnBtn.textContent = nowOwn ? '✓ I Own This' : '✓ Mark Owned';
+        });
+
+        loadEvolutionFamily(card);
+      }
+
+      function wireFoilTilt() {
+        const cardEl = document.getElementById('foilCard');
+        if (!cardEl) return;
+
+        function applyTilt(clientX, clientY) {
+          const rect = cardEl.getBoundingClientRect();
+          const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          const rotY = (px - 0.5) * 18;
+          const rotX = (0.5 - py) * 18;
+          cardEl.style.transform = `rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.02)`;
+          cardEl.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+          cardEl.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+          cardEl.style.setProperty('--glow', '1');
+        }
+
+        function resetTilt() {
+          cardEl.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+          cardEl.style.setProperty('--glow', '0');
+        }
+
+        cardEl.addEventListener('pointermove', (e) => applyTilt(e.clientX, e.clientY));
+        cardEl.addEventListener('pointerleave', resetTilt);
+        cardEl.addEventListener('pointercancel', resetTilt);
+        cardEl.addEventListener('pointerup', resetTilt);
+      }
+
+      function parseSpeciesId(url) {
+        const m = String(url || '').match(/\/(\d+)\/?$/);
+        return m ? Number(m[1]) : null;
+      }
+
+      function formatEvoDetail(details) {
+        if (!Array.isArray(details) || details.length === 0) return '';
+        const d = details[0];
+        const bits = [];
+        if (d.min_level) bits.push(`Lv. ${d.min_level}`);
+        if (d.item && d.item.name) bits.push(prettySlug(d.item.name));
+        if (d.held_item && d.held_item.name) bits.push(`Hold ${prettySlug(d.held_item.name)}`);
+        if (d.trigger && d.trigger.name === 'trade') bits.push('Trade');
+        if (d.min_happiness) bits.push('Friendship');
+        if (d.min_affection) bits.push('Affection');
+        if (d.time_of_day) bits.push(prettySlug(d.time_of_day));
+        if (d.known_move && d.known_move.name) bits.push(prettySlug(d.known_move.name));
+        if (d.location && d.location.name) bits.push(prettySlug(d.location.name));
+        if (d.needs_overworld_rain) bits.push('Rain');
+        if (d.turn_upside_down) bits.push('Upside down');
+        if (bits.length === 0 && d.trigger && d.trigger.name && d.trigger.name !== 'level-up') {
+          bits.push(prettySlug(d.trigger.name));
+        }
+        return bits.slice(0, 2).join(' · ');
+      }
+
+      function flattenChainToStages(rootNode) {
+        const stages = [];
+        function walk(node, depth) {
+          if (!stages[depth]) stages[depth] = [];
+          const id = parseSpeciesId(node.species && node.species.url);
+          const slug = (node.species && node.species.name) || '';
+          stages[depth].push({
+            id,
+            slug,
+            name: prettySlug(slug),
+            how: formatEvoDetail(node.evolution_details)
+          });
+          if (Array.isArray(node.evolves_to)) {
+            node.evolves_to.forEach((child) => walk(child, depth + 1));
+          }
+        }
+        walk(rootNode, 0);
+        return stages;
+      }
+
+      function renderFallbackEvoLinks(container, card) {
+        const links = [];
+        if (card.evolvesFrom) {
+          links.push({ label: `From: ${card.evolvesFrom}`, name: card.evolvesFrom });
+        }
+        if (Array.isArray(card.evolvesTo)) {
+          card.evolvesTo.forEach((n) => links.push({ label: `To: ${n}`, name: n }));
+        }
+        if (links.length === 0) {
+          container.innerHTML = `<p class="status-text">No evolution links listed for this card.</p>`;
+          return;
+        }
+        container.innerHTML = `<div class="evo-links">${links
+          .map((l) => `<button type="button" class="starter-chip js-evo-name" data-name="${escapeHtml(l.name)}">${escapeHtml(l.label)}</button>`)
+          .join('')}</div>`;
+        container.querySelectorAll('.js-evo-name').forEach((btn) => {
+          btn.addEventListener('click', () => jumpToPokemon({ name: btn.dataset.name }));
+        });
+      }
+
+      async function loadEvolutionFamily(card) {
+        const container = document.getElementById('evoContainer');
+        if (!container) return;
+        const dexId = card.nationalPokedexNumbers && card.nationalPokedexNumbers[0];
+
+        if (!dexId) {
+          renderFallbackEvoLinks(container, card);
+          return;
+        }
+
+        const activeCardCheck = card.id;
+        try {
+          let stages = state.evoCache[String(dexId)];
+          if (!stages) {
+            const spRes = await fetchWithTimeout(`${POKE_API}/pokemon-species/${dexId}`, {}, 12000);
+            if (!spRes.ok) throw new Error('Species fetch failed');
+            const species = await spRes.json();
+            const chainUrl = species.evolution_chain && species.evolution_chain.url;
+            if (!chainUrl) throw new Error('No chain URL');
+            const chRes = await fetchWithTimeout(chainUrl, {}, 12000);
+            if (!chRes.ok) throw new Error('Chain fetch failed');
+            const chainData = await chRes.json();
+            stages = flattenChainToStages(chainData.chain);
+
+            // Cache for every Pokémon in this family so later lookups are instant.
+            stages.forEach((stage) => {
+              stage.forEach((member) => {
+                if (member.id) state.evoCache[String(member.id)] = stages;
+              });
+            });
+            saveJSON(STORAGE_KEYS.evoCache, state.evoCache);
+          }
+
+          if (state.activeCardId !== activeCardCheck) return;
+
+          const hasWideBranch = stages.some((st) => st.length > 2);
+          const arrowChar = hasWideBranch ? '↓' : '→';
+
+          container.innerHTML = `
+            <div class="evo-chain${hasWideBranch ? ' vertical' : ''}">
+              ${stages.map((stage, idx) => {
+                const arrow = idx > 0 ? `<div class="evo-arrow" aria-hidden="true">${arrowChar}</div>` : '';
+                const stageHtml = stage.map((m) => {
+                  const isCurrent = m.id === Number(dexId);
+                  const artUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${m.id}.png`;
+                  const spriteFallback = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${m.id}.png`;
+                  return `
+                    <button type="button" class="evo-card${isCurrent ? ' current' : ''}" data-dex="${m.id}" data-name="${escapeHtml(m.name)}" aria-label="Show ${escapeHtml(m.name)} cards">
+                      <img src="${artUrl}" alt="${escapeHtml(m.name)}" loading="lazy" onerror="this.onerror=null;this.src='${spriteFallback}';">
+                      <span class="evo-name">${escapeHtml(m.name)}</span>
+                      ${m.how ? `<span class="evo-how">${escapeHtml(m.how)}</span>` : ''}
+                    </button>
+                  `;
+                }).join('');
+                return `${arrow}<div class="evo-stage">${stageHtml}</div>`;
+              }).join('')}
+            </div>
+          `;
+
+          container.querySelectorAll('.evo-card').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              jumpToPokemon({ dexId: Number(btn.dataset.dex), name: btn.dataset.name });
+            });
+          });
+        } catch (_) {
+          if (state.activeCardId !== activeCardCheck) return;
+          renderFallbackEvoLinks(container, card);
+        }
+      }
+
+      function jumpToPokemon({ dexId = null, name = '' }) {
+        closeModal(el.cardModal);
+        state.tab = 'explore';
+        updateTabButtons();
+        state.selectedType = 'All';
+        state.dexId = dexId;
+        state.query = name;
+        el.searchInput.value = name;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        fetchCardsPage(1, false);
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.add('hidden');
+        if (modalEl === el.cardModal) state.activeCardId = null;
+        if (el.cardModal.classList.contains('hidden') && el.settingsModal.classList.contains('hidden')) {
+          document.body.classList.remove('modal-open');
+        }
+      }
+
+      function updateTabButtons() {
+        el.tabBtns.forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === state.tab);
+        });
+      }
+
+      function switchTab(tabName) {
+        state.tab = tabName;
+        updateTabButtons();
+        if (tabName === 'explore' && state.cards.length === 0 && !state.loading) {
+          fetchCardsPage(1, false);
+        } else {
+          renderView();
+        }
+      }
+
+      function resetFilters() {
+        state.query = '';
+        state.dexId = null;
+        state.selectedType = 'All';
+        state.sort = '-set.releaseDate,number';
+        el.searchInput.value = '';
+        el.sortSelect.value = state.sort;
+        if (state.tab === 'explore') {
+          fetchCardsPage(1, false);
+        } else {
+          renderView();
+        }
+      }
+
+      function updateOnlineStatus() {
+        el.offlineBanner.classList.toggle('hidden', navigator.onLine);
+      }
+
+      // Wire events
+      el.homeBtn.addEventListener('click', () => {
+        state.tab = 'explore';
+        updateTabButtons();
+        resetFilters();
+      });
+
+      el.tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      el.searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.query = el.searchInput.value.trim();
+        state.dexId = null;
+        if (state.tab === 'explore') fetchCardsPage(1, false);
+        else renderView();
+      });
+
+      el.searchInput.addEventListener('input', () => {
+        el.clearSearchBtn.classList.toggle('hidden', !el.searchInput.value);
+        if (state.tab !== 'explore') {
+          state.query = el.searchInput.value.trim();
+          state.dexId = null;
+          renderView();
+        }
+      });
+
+      el.clearSearchBtn.addEventListener('click', () => {
+        el.searchInput.value = '';
+        state.query = '';
+        state.dexId = null;
+        if (state.tab === 'explore') fetchCardsPage(1, false);
+        else renderView();
+      });
+
+      el.starterChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.starter-chip');
+        if (!btn) return;
+        const name = btn.dataset.starter;
+        state.query = name;
+        state.dexId = null;
+        state.selectedType = 'All';
+        el.searchInput.value = name;
+        fetchCardsPage(1, false);
+      });
+
+      el.typeChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('.type-chip');
+        if (!btn) return;
+        state.selectedType = btn.dataset.type;
+        if (state.tab === 'explore') fetchCardsPage(1, false);
+        else renderView();
+      });
+
+      el.sortSelect.addEventListener('change', () => {
+        state.sort = el.sortSelect.value;
+        if (state.tab === 'explore') fetchCardsPage(1, false);
+        else renderView();
+      });
+
+      el.loadMoreBtn.addEventListener('click', () => {
+        fetchCardsPage(state.page + 1, true);
+      });
+
+      el.cardGrid.addEventListener('click', (e) => {
+        const tile = e.target.closest('.card-tile');
+        if (!tile || !tile.dataset.cardId) return;
+        const card = findCardById(tile.dataset.cardId);
+        if (!card) return;
+
+        if (e.target.closest('.js-fav')) {
+          toggleFavorite(card);
+        } else if (e.target.closest('.js-own')) {
+          toggleOwned(card);
+        } else if (e.target.closest('.js-open')) {
+          openCardModal(card);
+        }
+      });
+
+      el.closeCardModal.addEventListener('click', () => closeModal(el.cardModal));
+      el.cardModal.addEventListener('click', (e) => {
+        if (e.target === el.cardModal) closeModal(el.cardModal);
+      });
+
+      // Settings modal
+      el.settingsBtn.addEventListener('click', () => {
+        el.apiKeyInput.value = state.apiKey;
+        el.settingsModal.classList.remove('hidden');
+        document.body.classList.add('modal-open');
+      });
+
+      el.closeSettingsModal.addEventListener('click', () => closeModal(el.settingsModal));
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) closeModal(el.settingsModal);
+      });
+
+      el.saveKeyBtn.addEventListener('click', () => {
+        state.apiKey = el.apiKeyInput.value.trim();
+        if (state.apiKey) localStorage.setItem(STORAGE_KEYS.apiKey, state.apiKey);
+        else localStorage.removeItem(STORAGE_KEYS.apiKey);
+        state.searchCache.clear();
+        showToast('API key saved on this device.');
+      });
+
+      el.clearKeyBtn.addEventListener('click', () => {
+        state.apiKey = '';
+        el.apiKeyInput.value = '';
+        localStorage.removeItem(STORAGE_KEYS.apiKey);
+        state.searchCache.clear();
+        showToast('API key removed.');
+      });
+
+      el.exportBtn.addEventListener('click', () => {
+        const backup = {
+          app: 'PokéBinder',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          favorites: state.favorites,
+          owned: state.owned
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pokebinder-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup file downloaded.');
+      });
+
+      el.importBtn.addEventListener('click', () => el.importFile.click());
+      el.importFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            if (parsed.favorites && typeof parsed.favorites === 'object') {
+              state.favorites = { ...state.favorites, ...parsed.favorites };
+              saveJSON(STORAGE_KEYS.favorites, state.favorites);
+            }
+            if (parsed.owned && typeof parsed.owned === 'object') {
+              state.owned = { ...state.owned, ...parsed.owned };
+              saveJSON(STORAGE_KEYS.owned, state.owned);
+            }
+            updateCounts();
+            renderView();
+            showToast('Collection imported.');
+          } catch (_) {
+            showToast('That file could not be read as a valid backup.');
+          }
+          el.importFile.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      el.clearCacheBtn.addEventListener('click', () => {
+        state.searchCache.clear();
+        state.evoCache = {};
+        localStorage.removeItem(STORAGE_KEYS.evoCache);
+        showToast('Cached data cleared.');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!el.cardModal.classList.contains('hidden')) closeModal(el.cardModal);
+          else if (!el.settingsModal.classList.contains('hidden')) closeModal(el.settingsModal);
+        }
+      });
+
+      // PWA install prompt support
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        state.deferredInstallPrompt = e;
+        el.installBtn.classList.remove('hidden');
+      });
+
+      el.installBtn.addEventListener('click', async () => {
+        if (!state.deferredInstallPrompt) return;
+        state.deferredInstallPrompt.prompt();
+        const choice = await state.deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installing PokéBinder...');
+        }
+        state.deferredInstallPrompt = null;
+        el.installBtn.classList.add('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        state.deferredInstallPrompt = null;
+        el.installBtn.classList.add('hidden');
+      });
+
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+
+      // Register service worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {
+            // Silently ignore registration issues when opened as a local file:// preview
+          });
+        });
+      }
+
+      // Initialize
+      updateCounts();
+      updateOnlineStatus();
+      renderFilterChips();
+      fetchCardsPage(1, false);
+    })();
+  </script>
+</body>
+</html>
